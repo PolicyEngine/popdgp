@@ -9,10 +9,11 @@ Joint metrics (scored on a multivariate block; the population-view harness in
 
 * :func:`energy_distance` -- weighted energy distance, a strictly proper
   sample-based score for the joint: hedging toward modal households is
-  penalized by construction.
+  penalized in expectation.
 * :func:`prdc` -- precision/recall/density/coverage (Naeem et al. 2020);
   coverage is the explicit anti-mode-collapse axis, and its support-based
-  variant is invariant to any reweighting of the candidate.
+  variant is invariant to any reweighting of a candidate no larger than the
+  size cap.
 * :func:`classifier_two_sample_auc` -- weighted classifier two-sample test,
   the omnibus "can anything tell the files apart" check (0.5 = indistinguishable).
 
@@ -154,8 +155,8 @@ def _resample_to_cap(
 
     Pairwise-distance metrics are O(n*m) in memory; above the cap we draw a
     weight-proportional sample with replacement, which converts the weighted
-    empirical measure into a uniform one of manageable size. Below the cap the
-    exact weighted computation is used (no Monte Carlo noise).
+    empirical measure into a uniform one of manageable size. At or below the
+    cap the exact weighted computation is used (no Monte Carlo noise).
     """
     if len(points) <= cap:
         return points, weights
@@ -178,11 +179,13 @@ def energy_distance(
     ``D^2(P, Q) = 2 E||X - Y|| - E||X - X'|| - E||Y - Y'||`` with expectations
     under the weighted empirical measures. It is non-negative and zero iff the
     distributions coincide, and the corresponding scoring rule is strictly
-    proper -- a candidate concentrated on modal households scores worse than one
-    matching the full distribution, which is exactly the anti-mode-collapse
-    property the population-view harness needs. Columns are standardized by the
-    *holdout's* weighted moments so the value is comparable across views with
-    different variable scales. Lower is better.
+    proper -- in expectation, a candidate concentrated on modal households
+    scores worse than one matching the full distribution, which is exactly the
+    anti-mode-collapse property the population-view harness needs. Columns are
+    standardized by the *holdout's* weighted moments so the value is comparable
+    across views with different variable scales. Above ``max_points`` each
+    sample is resampled, so the estimate carries resampling noise and two
+    identical samples can score above zero. Lower is better.
 
     Args:
         imputed: Candidate points, shape ``(m,)`` or ``(m, d)``.
@@ -245,10 +248,13 @@ def prdc(
     real sample's weighted moments.
 
     Coverage is the harness's anti-mode-collapse axis: a candidate concentrated
-    on modal households leaves most of the real manifold uncovered. Because
-    coverage depends on the candidate only through its *support* (which records
-    exist, not how they are weighted), it is invariant to any reweighting of
-    the candidate -- the calibration-blind block of the scorecard.
+    on modal households leaves most of the real manifold uncovered. For a
+    candidate no larger than ``max_points``, coverage depends on the candidate
+    only through its *support* (which records exist, not how they are
+    weighted), so it is invariant to any reweighting of the candidate -- the
+    calibration-blind block of the scorecard. A larger candidate is first
+    resampled in proportion to its weights, so a reweighting changes which
+    records reach the resample and can change coverage.
 
     Args:
         real: Held-out reference points, shape ``(n,)`` or ``(n, d)``.

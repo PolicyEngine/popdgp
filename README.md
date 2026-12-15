@@ -8,22 +8,27 @@ One latent population produces individuals; each survey is a *view* of it — a
 variable subset, a sampling design, a measurement idiom — and a survey's
 holdout is a weighted sample from that view. popdgp projects a candidate
 weighted file through each view and scores it against that view's holdout in
-the view's own variable space, with four blocks per view:
+the view's own variable space, with up to four blocks per view:
 
-- **weighted energy distance** — strictly proper joint score (a candidate
-  hedged toward modal households scores strictly worse);
-- **weighted PRDC coverage** — support geometry; invariant to any reweighting
-  of the candidate, so it is the calibration-blind block;
+- **weighted energy distance** — strictly proper joint score (in expectation,
+  a candidate hedged toward modal households scores strictly worse);
+- **weighted PRDC coverage** — support geometry; for a candidate no larger
+  than the size cap (2,048 points by default) it is invariant to any
+  reweighting of the candidate, so there it is the calibration-blind block.
+  A larger candidate is first resampled in proportion to its weights, so a
+  reweighting can change its coverage;
 - **weighted classifier two-sample AUC** — the omnibus distinguishability
   check (0.5 = indistinguishable);
-- **an uncapped tail block** on imputed columns (per-variable weighted
-  W1/sd and q90/q99 ratios) — added after demonstrating that capped
-  sample-geometry metrics certify files whose top percentile is wrong by a
-  factor of two.
+- **an uncapped tail block** on the columns a view declares as imputed
+  (per-variable weighted W1/sd and q90/q99 ratios) — added after a file whose
+  imputed 99th percentile was about twice the holdout's tied the same model's
+  weighted fit on the other three blocks. One of those three, the classifier,
+  uses every row, so the size cap is not the whole explanation.
 
-Sampling-noise **floors** (a survey's own complementary split scored as a
-candidate) anchor every axis. Generator-agnostic and non-self-referential:
-holdouts appear nowhere upstream of the candidates being scored.
+Sampling-noise **floors** (a survey's own complementary split, 80/20 by
+default, scored as a candidate) anchor every axis. Generator-agnostic and
+non-self-referential: holdouts appear nowhere upstream of the candidates being
+scored.
 
 ## Lineage and status
 
