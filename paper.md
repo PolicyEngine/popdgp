@@ -48,19 +48,19 @@ classifier two-sample AUC [@lopezpaz2017c2st], a weighted Wasserstein-1
 distance [@ramdas2017wasserstein], and a reweighting-fragility diagnostic.
 `popdgp.views` defines a `SurveyView` and the projection-and-score harness that
 produces a per-view scorecard. `popdgp.floors` computes sampling-noise floors
-by splitting a survey into complementary halves and scoring one half against the
-other, so each axis of the scorecard has an anchor: the score an independent
-draw from the same population still incurs.
+by splitting a survey into two complementary parts (80/20 by default) and
+scoring the larger against the smaller, so each axis of the scorecard has an
+anchor: the score an independent draw from the same population still incurs.
 
 # Statement of need
 
 Microsimulation and survey-analysis workflows increasingly run on *synthetic*
 or *enhanced* microdata: a base survey augmented with imputed variables,
 reweighted to hit external totals, or replaced outright by a generated file.
-Whether such a file is a faithful stand-in for the population is usually checked
-one margin at a time -- a mean here, a total there -- which cannot detect a file
-that matches every margin while getting the joint distribution, the tails, or
-the dependence structure wrong. Two properties that matter specifically for
+Whether such a file is a faithful stand-in for the population cannot be settled
+one margin at a time -- a mean here, a total there -- because a file can match
+every margin while getting the joint distribution, the tails, or the dependence
+structure wrong. Two properties that matter specifically for
 population files are routinely neglected. First, the file is weighted, so any
 honest comparison must be between *weighted* measures on both sides; an
 unweighted metric scores the wrong distribution. Second, the file is a draw from
@@ -76,10 +76,10 @@ weights are uniform, so the weighted/unweighted contrast is a single code path).
 The harness scores a candidate against *multiple* survey views without ever
 requiring cross-survey consistency -- each view asks only that the candidate
 explain that survey in its own idiom -- which is what makes the tool usable when
-surveys disagree with one another. And each view carries an explicit
-tail-sensitive block on the imputed columns, computed on the full weighted
-samples rather than a subsample, because the tail is exactly what subsampled
-sample-geometry metrics blur.
+surveys disagree with one another. And a view that declares imputed columns
+carries an explicit tail-sensitive block on them, computed on the full weighted
+samples, because a comparison of whole distributions can pass a file whose tail
+is wrong.
 
 The design is deliberately non-self-referential: holdouts must never have been
 used upstream in fitting or calibration, so the harness is a genuine test
@@ -97,49 +97,49 @@ with blocks of variables missing by design [@little2002statistical;
 distributional claim against a realized sample [@gneiting2007strictly;
 @szekely2013energy], classifier two-sample tests [@lopezpaz2017c2st], and the
 precision--recall--density--coverage geometry of generative-model evaluation
-[@naeem2020prdc]. To the author's knowledge, these had not been assembled into
-one operational benchmark for weighted population files.
+[@naeem2020prdc].
 
 `popdgp` was extracted, behavior-preserving, from the evaluation harness of the
 PolicyEngine imputation study [@imputation_paper], where it scored candidate
 enhanced-survey populations. That study is the harness's first application: it
 scores Current Population Survey households carrying imputed wealth against
-held-out Survey of Consumer Finances households, through a single view
-[@imputation_manuscript]. Packaging the harness independently lets other
-projects reuse it without depending on that study, and gives the framework a
-citable reference implementation.
+held-out Survey of Consumer Finances households [@imputation_manuscript].
+Packaging the harness independently lets other projects reuse it without
+depending on that study, and gives the framework a citable reference
+implementation.
 
 # Metrics
 
 Each metric is a weighted estimator; the descriptions below state what the
 weighted quantity is and why it belongs on the scorecard. The first four make
-up a view's scorecard, and each is aimed at a failure the others can miss. The
+up a view's scorecard, the fourth when the view declares imputed targets,
+and each is aimed at a failure the others can miss. The
 two pairwise metrics -- energy distance and the precision/recall family -- are
 costly on large samples, so a sample above a size cap (2,048 points by default)
 is first reduced to the cap by a resample drawn in proportion to weight. The
 classifier and the tail block use every row.
 
 - **Weighted energy distance** [@szekely2013energy]. The squared energy
-  distance $D^2(P, Q) = 2\,\mathbb{E}\lVert X - Y\rVert - \mathbb{E}\lVert X -
-  X'\rVert - \mathbb{E}\lVert Y - Y'\rVert$ is evaluated under the weighted
-  empirical measures, with columns standardized by the holdout's weighted
-  moments so scores are comparable across views on different scales. It is
-  non-negative and zero if and only if the distributions coincide, and it
-  induces a strictly proper scoring rule [@gneiting2007strictly]: a candidate
-  that hedges toward modal households scores strictly worse than one matching
-  the full joint. This is the harness's primary weight-sensitive,
-  joint-distribution block.
+  distance $D^2 = 2\,\mathbb{E}\lVert X - Y\rVert - \mathbb{E}\lVert X -
+  X'\rVert - \mathbb{E}\lVert Y - Y'\rVert$, with $X, X'$ drawn from $V_s(Q)$
+  and $Y, Y'$ from $H_s$, is evaluated under the weighted empirical measures,
+  with columns standardized by the holdout's weighted moments so scores are
+  comparable across views on different scales. It is non-negative and zero if
+  and only if the distributions coincide, and it induces a strictly proper
+  scoring rule [@gneiting2007strictly]: in expectation, a candidate that hedges
+  toward modal households scores strictly worse than one matching the full
+  joint. This is the harness's primary weight-sensitive, joint-distribution
+  block.
 - **Precision, recall, density, and coverage** [@naeem2020prdc]. Neighbourhood
   radii are $k$-th-nearest-neighbour distances (support geometry); the averages
   over points are weighted. Coverage is the anti-mode-collapse axis -- the
   weighted fraction of real points with a candidate neighbour inside their
-  radius -- and, because it depends on the candidate only through which records
-  exist and not how they are weighted, it is invariant to any reweighting of the
-  candidate. It is therefore the calibration-blind block: a diagnostic of
-  support that a reweighting cannot game. The invariance is exact for a
-  candidate no larger than the size cap; a larger candidate is first resampled
-  in proportion to its weights, so its reported coverage is invariant only up
-  to that resample.
+  radius. For a candidate no larger than the size cap, it depends on the
+  candidate only through which records exist and not how they are weighted, so
+  no reweighting of the candidate changes it: there it is the calibration-blind
+  block, a diagnostic of support that a reweighting cannot game. A larger
+  candidate is first resampled in proportion to its weights, so a reweighting
+  changes which records reach the resample and can change coverage.
 - **Weighted classifier two-sample AUC** [@lopezpaz2017c2st]. A gradient-boosted
   classifier is trained to tell holdout rows from candidate rows, with sample
   weights normalized so each side carries equal total mass, and the
@@ -156,7 +156,9 @@ classifier and the tail block use every row.
   alongside weighted q90 and q99 ratios (candidate over holdout). The tail
   block was added during the first application, when a file whose imputed 99th
   percentile of net worth was about twice the holdout's tied the same model's
-  weighted fit on the other three blocks [@imputation_manuscript].
+  weighted fit on the other three blocks. One of those three, the classifier,
+  uses every row, so the size cap is not the whole explanation
+  [@imputation_manuscript].
 - **Reweighting fragility.** A stress diagnostic, independent of any view: the
   worst-case single-record share of a population aggregate over the family of
   bounded multiplicative reweightings $w_i \mapsto m_i w_i$ with $m_i \in
@@ -167,22 +169,19 @@ classifier and the tail block use every row.
 
 # Functionality and use
 
-The public surface is small. A `SurveyView` names the columns a survey
-observes, its weight column, and which of those columns were imputed (the
-targets that receive the tail block). `harness_scorecard` takes a candidate
-weighted file, a set of views, and the matching holdouts, and returns
-long-format rows `{view, metric, value}`. `sample_reference_scorecard` returns
-the same schema for the floors, so floor rows and candidate rows concatenate
-directly for plotting or tabulation. The individual metric functions in
-`popdgp.metrics` can also be called on their own for ad hoc comparisons. The
-package depends only on NumPy, pandas, scikit-learn, and SciPy, supports Python
-3.11 through 3.13, and is installed from PyPI with `pip install popdgp`.
+A `SurveyView` names the columns a survey observes, its weight column, and
+which of those columns were imputed (the targets that receive the tail block).
+`harness_scorecard` takes a candidate weighted file, a set of views, and the
+matching holdouts, and returns long-format rows `{view, metric, value}`.
+`sample_reference_scorecard` returns the same schema for the floors, so floor
+rows and candidate rows concatenate directly. The metric functions in
+`popdgp.metrics` can also be called directly. The package depends only on
+NumPy, pandas, scikit-learn, and SciPy, supports Python 3.11 through 3.13, and
+is installed from PyPI with `pip install popdgp`.
 
-Fidelity to the originating harness is enforced by a parity test suite that,
-when the `imputation-paper` source is available, asserts that every extracted
-function reproduces the original's output to numerical equality on shared
-fixtures and seeds; it skips cleanly when the source is absent, so it never
-passes vacuously.
+A parity test suite asserts that every extracted function reproduces the
+original harness's output to numerical equality on shared fixtures and seeds;
+it runs when the `imputation-paper` source is available and skips otherwise.
 
 # Limitations
 
@@ -191,16 +190,16 @@ weighted measures on both sides but does not reproduce a survey's record-level
 selection mechanism. Modeling that selection is future work and is noted as such
 in the harness documentation. The metrics are sample-based estimators, so the
 subsampled joint metrics carry Monte Carlo noise above their size cap (the
-sampling-noise floors quantify this); the tail block is computed without a cap
-for that reason.
+sampling-noise floors quantify this). The first application did not vary the
+cap, so how much it contributed to the joint blocks missing the tail error is
+not measured.
 
-The first application scores one view from one pair of surveys
-[@imputation_manuscript]. Scoring a single candidate against several surveys at
-once -- for example the Current Population Survey, the Survey of Income and
-Program Participation [@census2023sipp], and the Panel Study of Income Dynamics
-[@psid2023] -- would constrain a candidate more tightly, and is the intended use
-of the harness as a release check on a production file. It is left to future
-work.
+The harness accepts any number of views, but the first application used one,
+from one pair of surveys [@imputation_manuscript]. Scoring a single candidate
+against several surveys at once -- for example the Current Population Survey,
+the Survey of Consumer Finances, and the Survey of Income and Program
+Participation [@census2023sipp] -- would constrain it more tightly, and is the
+intended use of the harness as a release check on a production file.
 
 # Acknowledgements
 
@@ -212,10 +211,18 @@ author list above before submission. -->
 
 # AI usage disclosure
 
-The author used a generative AI assistant (Anthropic's Claude) to help with the
-mechanical extraction, packaging, and drafting of this software. The author
-reviewed, edited, and validated all outputs, and made all design and modeling
-decisions. The author is responsible for the correctness of the submitted
-materials.
+<!-- TODO(disclosure): drafted from the Co-Authored-By trailers of this
+repository's commits and of the harness's original commits in imputation-paper.
+The author must confirm the tools and versions, where each was used, and the
+review statement before submission. -->
+
+Generative AI tools were used for the code, the documentation, and this paper.
+Anthropic's Claude Fable 5 assisted with writing, extracting, and packaging the
+harness, and with the first draft of this paper. Claude Opus 5.5 assisted with
+a change to the test matrix. Claude Fable 5.2 assisted with drafting the
+paper's passages on the framework's ancestry, its metrics, and its limitations.
+The author reviewed, edited, and validated all AI-assisted output, and made all
+design and modeling decisions. The author is responsible for the correctness of
+the submitted materials.
 
 # References
