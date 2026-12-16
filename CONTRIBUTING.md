@@ -33,12 +33,13 @@ publishing (no stored token).
    and uploads to PyPI. It stops if the tag and the version differ.
 
 Running the workflow by hand builds and checks the distribution without
-publishing.
+publishing. So does a release marked as a pre-release.
 
-One-time setup, by an owner of the PyPI project: add a trusted publisher on
-PyPI for owner `PolicyEngine`, repository `popdgp`, workflow `release.yml`,
-environment `pypi`. Before the first release this is a "pending publisher",
-which also reserves the name.
+One-time setup, on PyPI, before the first release: add a "pending" trusted
+publisher for project `popdgp`, owner `PolicyEngine`, repository `popdgp`,
+workflow `release.yml`, environment `pypi`. Add it shortly before publishing
+the release. A pending publisher does not reserve the name, and PyPI
+invalidates it if someone else registers `popdgp` first.
 
 A release changes what downstream users pin. Say in the release notes whether
 any metric's output changes for the same inputs and seed.

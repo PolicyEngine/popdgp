@@ -2,9 +2,10 @@ name: Release
 
 # Publishes popdgp to PyPI when a GitHub Release is published. The release tag
 # must be the package version, with or without a leading "v" (0.1.0 or v0.1.0).
+# A release marked as a pre-release is built and checked but not uploaded.
 #
-# PyPI trusted publishing: PyPI accepts uploads only from this workflow in the
-# pypi environment. No stored token. One-time setup is in CONTRIBUTING.md.
+# PyPI trusted publishing: the publish job uploads with no stored token.
+# One-time setup is in CONTRIBUTING.md.
 #
 # Run it by hand (workflow_dispatch) to build and check the distribution
 # without publishing.
@@ -13,6 +14,11 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+
+# The build job only reads the repository. The publish job sets its own
+# permissions below.
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -60,7 +66,7 @@ jobs:
 
   publish:
     name: Publish to PyPI
-    if: github.event_name == 'release'
+    if: github.event_name == 'release' && !github.event.release.prerelease
     needs: build
     runs-on: ubuntu-latest
     environment: pypi

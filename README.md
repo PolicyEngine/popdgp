@@ -98,10 +98,11 @@ The same script is in
 
 Successor to the original `CosilicoAI/popdgp` (which also tried to *build*
 the generator; this package deliberately does not — Microcosm and anyone
-else's generators are contestants, popdgp is the referee). First application
-and reference implementation:
+else's generators are contestants, popdgp is the referee). The harness was
+extracted from
 [imputation-paper](https://github.com/PolicyEngine/imputation-paper)
-(`experiments/views.py`, `experiments/metrics.py`), from which the package is
-being extracted — see the issues. Targets: PyPI, a JOSS software note, and a
-methods paper (Survey Methodology / JOS) formalizing the framework with a
-designed metric-blind-spot simulation study and a multi-view instantiation.
+(`experiments/views.py`, `experiments/metrics.py`), its first application, and
+a parity test suite checks the package against that code. Still to come: a
+JOSS software note, drafted in `paper.md`, and a methods paper (Survey
+Methodology / JOS) formalizing the framework with a designed metric-blind-spot
+simulation study and a multi-view instantiation.
