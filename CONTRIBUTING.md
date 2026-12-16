@@ -20,3 +20,26 @@ semantics):
   weighted reductions
 - view projection and floor construction
 - any holdout or split logic
+
+## Releasing
+
+Releases go to PyPI from `.github/workflows/release.yml`, by PyPI trusted
+publishing (no stored token).
+
+1. Set the new version in `pyproject.toml` and in `src/popdgp/__init__.py`
+   (a test checks that the two agree), and merge.
+2. Publish a GitHub Release whose tag is that version (`0.2.0` or `v0.2.0`).
+   The workflow tests, builds, runs the quick start against the built wheel,
+   and uploads to PyPI. It stops if the tag and the version differ.
+
+Running the workflow by hand builds and checks the distribution without
+publishing. So does a release marked as a pre-release.
+
+One-time setup, on PyPI, before the first release: add a "pending" trusted
+publisher for project `popdgp`, owner `PolicyEngine`, repository `popdgp`,
+workflow `release.yml`, environment `pypi`. Add it shortly before publishing
+the release. A pending publisher does not reserve the name, and PyPI
+invalidates it if someone else registers `popdgp` first.
+
+A release changes what downstream users pin. Say in the release notes whether
+any metric's output changes for the same inputs and seed.
