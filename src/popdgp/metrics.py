@@ -20,7 +20,8 @@ Joint metrics (scored on a multivariate block; the population-view harness in
 Tail metric (scored per imputed target by the view's tail block):
 
 * :func:`weighted_wasserstein1` -- weighted Wasserstein-1 distance between two
-  1-D samples, the single-number marginal-fit summary the tail block scales by
+  1-D samples, approximated between the 0.05th and 99.95th percentiles by
+  default; the single-number marginal-fit summary the tail block scales by
   the holdout's weighted sd.
 
 Stress metric:
@@ -65,15 +66,16 @@ def _weighted_quantile(
 
     Uses the standard cumulative-weight interpolation: sort by value, form the
     normalized cumulative weight at the midpoint of each atom, and linearly
-    interpolate the value at each requested level. Reduces to the usual linear
-    (``numpy.quantile`` "linear") quantile when weights are equal.
+    interpolate the value at each requested level. With equal weights this is
+    ``numpy.quantile(..., method="hazen")`` (type 5), not numpy's default
+    ``"linear"`` (type 7).
     """
     order = np.argsort(values)
     v = values[order]
     w = weights[order]
     cumulative = np.cumsum(w)
     total = cumulative[-1]
-    # Midpoint (type-7-like) plotting positions on the weighted CDF.
+    # Midpoint (type 5, Hazen) plotting positions on the weighted CDF.
     positions = (cumulative - 0.5 * w) / total
     return np.interp(q, positions, v)
 
@@ -88,12 +90,16 @@ def weighted_wasserstein1(
 ) -> float:
     """Weighted Wasserstein-1 (earth-mover) distance between two 1-D samples.
 
-    Computes ``W_1(P, Q) = integral over u in (0,1) of |F_P^{-1}(u) -
-    F_Q^{-1}(u)| du`` by evaluating both weighted quantile functions on a shared
-    grid of ``u`` levels and integrating their absolute difference (trapezoidal).
-    This is the weighted analogue of the L1 distance between inverse CDFs and
-    reduces to :func:`scipy.stats.wasserstein_distance` when both weight vectors
-    are uniform. Lower is better.
+    Approximates ``W_1(P, Q) = integral over u in (0,1) of |F_P^{-1}(u) -
+    F_Q^{-1}(u)| du``. Evaluates both weighted quantile functions at ``n_grid``
+    evenly spaced levels, from ``0.5/n_grid`` to ``1 - 0.5/n_grid``, and
+    integrates their absolute difference between the first and last level
+    (trapezoidal). At the default ``n_grid=1000`` the integral runs from the
+    0.05th to the 99.95th weighted percentile, and the quantile functions
+    beyond those levels do not enter. The value therefore usually falls below
+    the exact distance (:func:`scipy.stats.wasserstein_distance`, which also
+    takes weights): slightly on a light tail, and by more as the tail gets
+    heavier. Lower is better.
 
     Args:
         imputed: Imputed target values.
@@ -103,7 +109,7 @@ def weighted_wasserstein1(
         n_grid: Number of interior ``u`` levels to integrate over.
 
     Returns:
-        The weighted Wasserstein-1 distance.
+        The approximate weighted Wasserstein-1 distance.
     """
     imputed = np.asarray(imputed, dtype=np.float64)
     donor = np.asarray(donor, dtype=np.float64)
@@ -183,8 +189,8 @@ def energy_distance(
     scores worse than one matching the full distribution, which is exactly the
     anti-mode-collapse property the population-view harness needs. Columns are
     standardized by the *holdout's* weighted moments so the value is comparable
-    across views with different variable scales. Above ``max_points`` each
-    sample is resampled, so the estimate carries resampling noise and two
+    across views with different variable scales. A sample above ``max_points``
+    is resampled, so the estimate then carries resampling noise and two
     identical samples can score above zero. Lower is better.
 
     Args:
@@ -242,10 +248,12 @@ def prdc(
     """Precision, recall, density, and coverage (Naeem et al. 2020), weighted.
 
     Neighbourhood radii are k-th-nearest-neighbour distances within each sample
-    (support geometry, unweighted); the *averages* over points are weighted, so
-    e.g. coverage is the weighted fraction of real points with at least one
-    synthetic neighbour inside their radius. Columns are standardized by the
-    real sample's weighted moments.
+    (support geometry). Columns are first standardized by the real sample's
+    weighted moments. For a sample no larger than ``max_points`` the radii use
+    weights in no other way; a larger sample is first resampled in proportion
+    to its weights, so its radii depend on them too. The *averages* over points
+    are weighted, so e.g. coverage is the weighted fraction of real points with
+    at least one synthetic neighbour inside their radius.
 
     Coverage is the harness's anti-mode-collapse axis: a candidate concentrated
     on modal households leaves most of the real manifold uncovered. For a
@@ -253,8 +261,8 @@ def prdc(
     only through its *support* (which records exist, not how they are
     weighted), so it is invariant to any reweighting of the candidate -- the
     calibration-blind block of the scorecard. A larger candidate is first
-    resampled in proportion to its weights, so a reweighting changes which
-    records reach the resample and can change coverage.
+    resampled in proportion to its weights, so a reweighting can change which
+    records reach the resample, and with them coverage.
 
     Args:
         real: Held-out reference points, shape ``(n,)`` or ``(n, d)``.

@@ -3,11 +3,16 @@
 Every axis of the scorecard needs an anchor. A candidate's energy distance to a
 holdout is not zero even when the candidate *is* an independent sample from the
 same population -- two finite weighted samples differ by sampling noise alone.
-The floor measures that irreducible noise directly: split a survey into two
-complementary parts (80/20 by default), treat the first as the candidate
-population and the second as the holdout, and score it through the survey's
-own view. No generator can beat this floor; the gap between a candidate and
-the floor is the part of its score that is *not* sampling noise.
+The floor measures that noise directly: split a survey into two complementary
+parts (80/20 by default), treat the first as the candidate population and the
+second as the holdout, and score it through the survey's own view.
+
+The floor is not a bound. It is one noisy reading of how a fresh sample of the
+same population, drawn like the survey and of the first part's size, would
+score, and an independent sample can score better. Read a candidate against
+the floor's spread across seeds, not against one value. A candidate with fewer
+rows than the first part, or with more unequal weights, carries more sampling
+noise than the floor measures.
 
 This is the ``scf_sample_reference`` pattern from the paper's harness, made
 generator-agnostic: it is a property of the surveys and their views, computed
@@ -92,8 +97,9 @@ def sample_reference_scorecard(
     For each view, its survey table is split into complementary parts by
     :func:`split_frame`; the train part becomes the candidate and the test part
     the holdout, and the pair is scored through that view alone. The result is
-    the sampling-noise floor for every axis: the score a perfect generator (an
-    independent draw from the same population) still incurs.
+    the sampling-noise floor for every axis: one reading of the score that a
+    perfect generator (an independent draw from the same population, of the
+    train part's size) still incurs. Another seed gives another reading.
 
     Args:
         surveys: View name -> the full survey table for that view (carrying the

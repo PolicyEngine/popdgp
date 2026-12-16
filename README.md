@@ -14,16 +14,17 @@ the view's own variable space, with up to four blocks per view:
   a candidate hedged toward modal households scores strictly worse);
 - **weighted PRDC coverage** — support geometry; for a candidate no larger
   than the size cap (2,048 points by default) it is invariant to any
-  reweighting of the candidate, so there it is the calibration-blind block.
-  A larger candidate is first resampled in proportion to its weights, so a
-  reweighting can change its coverage;
+  reweighting of the candidate, so there it is the calibration-blind block
+  (a larger candidate is first resampled in proportion to its weights, so a
+  reweighting can change its coverage);
 - **weighted classifier two-sample AUC** — the omnibus distinguishability
   check (0.5 = indistinguishable);
-- **an uncapped tail block** on the columns a view declares as imputed
-  (per-variable weighted W1/sd and q90/q99 ratios) — added after a file whose
-  imputed 99th percentile was about twice the holdout's tied the same model's
-  weighted fit on the other three blocks. One of those three, the classifier,
-  uses every row, so the size cap is not the whole explanation.
+- **a tail block computed without subsampling**, on the columns a view
+  declares as imputed (per-variable weighted W1/sd between the 0.05th and
+  99.95th percentiles, and q90/q99 ratios) — added after a file whose imputed
+  99th percentile was about twice the holdout's tied the same model's weighted
+  fit on the other three blocks. One of those three, the classifier, uses
+  every row, so the size cap is not the whole explanation.
 
 Sampling-noise **floors** (a survey's own complementary split, 80/20 by
 default, scored as a candidate) anchor every axis. Generator-agnostic and

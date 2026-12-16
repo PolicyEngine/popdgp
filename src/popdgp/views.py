@@ -22,13 +22,13 @@ Per view the scorecard carries three complementary axes:
 
 A comparison of whole distributions can pass a file whose tail is wrong, and
 a heavy right tail is where economic variables live. In the first application
-a candidate whose imputed wealth q99 was twice the holdout's tied the same
-model's weighted fit on all three axes. One of them, the classifier, uses
-every row, so the subsample cap is not the whole explanation. A view that
+a candidate whose imputed wealth q99 was about twice the holdout's tied the
+same model's weighted fit on all three axes. One of them, the classifier,
+uses every row, so the size cap is not the whole explanation. A view that
 declares imputed targets therefore carries a fourth, tail-sensitive block on
-those columns: per-target weighted Wasserstein-1 (scaled by the holdout's
-weighted sd) and weighted q90/q99 ratios (candidate over holdout; 1 is
-perfect).
+those columns: per-target weighted Wasserstein-1 between the 0.05th and
+99.95th percentiles (scaled by the holdout's weighted sd) and weighted
+q90/q99 ratios (candidate over holdout; 1 is perfect).
 
 The holdouts must never have been used upstream (fitting or calibration), so
 the harness is the stack's non-self-referential test surface. Design emulation
@@ -135,7 +135,7 @@ def score_view(
         target_dims: Imputed-column name -> dimension index; each gets the
             tail-sensitive block (``w1_over_sd``, ``q90_ratio``,
             ``q99_ratio``), computed on the full weighted samples (no
-            subsample cap). ``None`` or empty means no tail block.
+            size cap). ``None`` or empty means no tail block.
 
     Returns:
         Metric name -> value: ``energy_distance``, ``c2st_auc``, the four
