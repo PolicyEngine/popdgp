@@ -65,3 +65,8 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/popdgp"]
+
+# The JOSS paper belongs to the repository, not the package: it changes after
+# a release, and PyPI never replaces a released file.
+[tool.hatch.build.targets.sdist]
+exclude = ["paper.md", "paper.bib"]
