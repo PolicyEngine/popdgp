@@ -87,7 +87,7 @@ than a re-scoring of training data. Because the scorer is separated from any
 generator, competing methods can be compared on the same axes, and the
 sampling-noise floors give each score a reference. A floor is not a bound: it
 is one noisy reading of how a fresh sample of the same population would score,
-so a candidate is read against its spread across seeds.
+so a candidate is read against the floor's spread across seeds.
 
 The framing draws on several literatures. Survey statistics treats multiple
 data sources as observations of one population [@lohr2017combining], and the
@@ -176,7 +176,7 @@ matching holdouts, and returns long-format rows `{view, metric, value}`.
 `sample_reference_scorecard` returns the same schema for the floors, so floor
 rows and candidate rows concatenate directly. The metric functions in
 `popdgp.metrics` can also be called directly. The package depends only on
-NumPy, pandas, scikit-learn, and SciPy, supports Python 3.11 through 3.13, and
+NumPy, pandas, scikit-learn, and SciPy, supports Python 3.11 and later, and
 is installed from PyPI with `pip install popdgp`.
 
 A parity test suite asserts that every extracted function reproduces the
