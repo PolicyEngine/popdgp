@@ -12,20 +12,22 @@ surveys disagree with each other.
 
 Per view the scorecard carries three complementary axes:
 
-* :func:`popdgp.metrics.energy_distance` -- strictly proper joint score
-  (weight-sensitive block);
+* :func:`popdgp.metrics.energy_distance` -- sample version of a joint score
+  that is strictly proper for a fixed scale (weight-sensitive block);
 * :func:`popdgp.metrics.prdc` -- support/coverage geometry; coverage is
-  invariant to any reweighting of the candidate (calibration-blind block) and
-  is the anti-mode-collapse axis;
+  invariant to any reweighting of a candidate no larger than the size cap
+  (calibration-blind block) and is the anti-mode-collapse axis;
 * :func:`popdgp.metrics.classifier_two_sample_auc` -- the omnibus
   distinguishability check.
 
-Sample-geometry metrics under a subsample cap are weak exactly where economic
-variables live: deep in a heavy right tail. A candidate whose imputed wealth
-q99 is twice the holdout's can tie on energy distance because the discrepant
-mass is a sliver of standardized pairwise space. Views therefore carry a
-fourth, tail-sensitive block on the *imputed target* columns: per-target
-weighted Wasserstein-1 (scaled by the holdout's weighted sd) and weighted
+A comparison of whole distributions can pass a file whose tail is wrong, and
+a heavy right tail is where economic variables live. In the first application
+a candidate whose imputed wealth q99 was about twice the holdout's tied the
+same model's weighted fit on all three axes. One of them, the classifier,
+uses every row, so the size cap is not the whole explanation. A view that
+declares imputed targets therefore carries a fourth, tail-sensitive block on
+those columns: per-target weighted Wasserstein-1 between the 0.05th and
+99.95th percentiles (scaled by the holdout's weighted sd) and weighted
 q90/q99 ratios (candidate over holdout; 1 is perfect).
 
 The holdouts must never have been used upstream (fitting or calibration), so
@@ -133,7 +135,7 @@ def score_view(
         target_dims: Imputed-column name -> dimension index; each gets the
             tail-sensitive block (``w1_over_sd``, ``q90_ratio``,
             ``q99_ratio``), computed on the full weighted samples (no
-            subsample cap), because the tail is exactly what caps blur.
+            size cap). ``None`` or empty means no tail block.
 
     Returns:
         Metric name -> value: ``energy_distance``, ``c2st_auc``, the four

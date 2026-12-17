@@ -3,18 +3,26 @@
 Every axis of the scorecard needs an anchor. A candidate's energy distance to a
 holdout is not zero even when the candidate *is* an independent sample from the
 same population -- two finite weighted samples differ by sampling noise alone.
-The floor measures that irreducible noise directly: split a survey into two
-complementary halves, treat one half as the candidate population and the other
-as the holdout, and score it through the survey's own view. No generator can
-beat this floor; the gap between a candidate and the floor is the part of its
-score that is *not* sampling noise.
+The floor measures that noise directly: split a survey into two complementary
+parts (80/20 by default), treat the first as the candidate population and the
+second as the holdout, and score it through the survey's own view.
+
+The floor is not a bound. It is one noisy reading of how a fresh sample of the
+same population, drawn like the survey and of the first part's size, would
+score, and an independent sample can score better. Read a candidate against
+the floor's spread across seeds, not against one value. How much sampling
+noise a candidate carries depends on its rows, its weights and the metric, so
+the floor's spread is a guide to it, not a match. On the energy and PRDC
+blocks, a first part above ``max_points`` is resampled with replacement and
+keeps fewer distinct rows, so a candidate at or just under the cap can beat
+the floor with fewer rows.
 
 This is the ``scf_sample_reference`` pattern from the paper's harness, made
 generator-agnostic: it is a property of the surveys and their views, computed
 without reference to any candidate under test. :func:`split_frame` is the
 single-split primitive (a pure function of its seed, so a floor is reproducible
 and paired across runs); :func:`sample_reference_scorecard` applies it to a set
-of views and scores each survey's train half against its own test half.
+of views and scores each survey's train part against its own test part.
 """
 
 from __future__ import annotations
@@ -49,11 +57,11 @@ class Split:
 def split_frame(
     frame: pd.DataFrame, *, holdout_frac: float = 0.2, seed: int = 0
 ) -> Split:
-    """Split ``frame`` into two complementary halves, deterministically.
+    """Split ``frame`` into two complementary parts, deterministically.
 
     Args:
         frame: The full survey table.
-        holdout_frac: Fraction of rows placed in the holdout (test) half.
+        holdout_frac: Fraction of rows placed in the holdout (test) part.
         seed: Seed for the permutation.
 
     Returns:
@@ -87,20 +95,21 @@ def sample_reference_scorecard(
     max_points: int = 2048,
     seed: int = 0,
 ) -> list[dict[str, Any]]:
-    """Score each survey's own train half against its test half (the floor).
+    """Score each survey's own train part against its test part (the floor).
 
-    For each view, its survey table is split into complementary halves by
-    :func:`split_frame`; the train half becomes the candidate and the test half
+    For each view, its survey table is split into complementary parts by
+    :func:`split_frame`; the train part becomes the candidate and the test part
     the holdout, and the pair is scored through that view alone. The result is
-    the sampling-noise floor for every axis: the score a perfect generator (an
-    independent draw from the same population) still incurs.
+    the sampling-noise floor for every axis: one reading of the score that a
+    perfect generator (an independent draw from the same population, of the
+    train part's size) still incurs. Another seed gives another reading.
 
     Args:
         surveys: View name -> the full survey table for that view (carrying the
             view's columns and its ``weight_column``). Each is split into a
-            candidate half and a holdout half.
+            candidate part and a holdout part.
         views: The survey views to compute floors for.
-        holdout_frac: Fraction of each survey placed in the holdout half.
+        holdout_frac: Fraction of each survey placed in the holdout part.
         k: PRDC neighbour rank.
         max_points: Pairwise-metric size cap.
         seed: Seed for the split and for resampling/C2ST folds; the split is

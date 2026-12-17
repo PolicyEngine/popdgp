@@ -88,9 +88,9 @@ def test_sample_reference_requires_a_survey_per_view() -> None:
 def test_floor_is_a_low_score_reference() -> None:
     """The floor's own split scores as near-indistinguishable (low, not zero).
 
-    Two complementary halves of one survey differ only by sampling noise, so
-    the C2ST AUC sits near 0.5 and coverage is high -- the anchor no candidate
-    can beat.
+    Two complementary parts of one survey differ only by sampling noise, so
+    the C2ST AUC sits near 0.5 and coverage is high -- the anchor candidates
+    are read against.
     """
     survey = _population(seed=3, n=3000)
     view = SurveyView(name="scf", columns=("a", "c"), weight_column="weight")
