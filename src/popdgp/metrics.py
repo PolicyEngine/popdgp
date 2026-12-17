@@ -7,9 +7,9 @@ so under survey weights -- the property common practice neglects.
 Joint metrics (scored on a multivariate block; the population-view harness in
 :mod:`popdgp.views` runs on these):
 
-* :func:`energy_distance` -- weighted energy distance, a strictly proper
-  sample-based score for the joint: hedging toward modal households is
-  penalized in expectation.
+* :func:`energy_distance` -- weighted energy distance, the sample version of a
+  joint score that is strictly proper for a fixed scale (hedging toward modal
+  households is then penalized in expectation).
 * :func:`prdc` -- precision/recall/density/coverage (Naeem et al. 2020);
   coverage is the explicit anti-mode-collapse axis, and its support-based
   variant is invariant to any reweighting of a candidate no larger than the
@@ -96,10 +96,16 @@ def weighted_wasserstein1(
     integrates their absolute difference between the first and last level
     (trapezoidal). At the default ``n_grid=1000`` the integral runs from the
     0.05th to the 99.95th weighted percentile, and the quantile functions
-    beyond those levels do not enter. The value therefore usually falls below
-    the exact distance (:func:`scipy.stats.wasserstein_distance`, which also
-    takes weights): slightly on a light tail, and by more as the tail gets
-    heavier. Lower is better.
+    beyond those levels do not enter. On continuous data the value therefore
+    usually falls below the exact distance
+    (:func:`scipy.stats.wasserstein_distance`, which also takes weights):
+    slightly when the samples differ only by a shift or in their bulk, and by
+    more when they differ in a heavy tail, as independent samples from a
+    heavy-tailed population do by chance alone. Between atoms the quantile
+    functions are interpolated, so on a target with few distinct values, a
+    mass point or cluster set apart from the rest, or very unequal weights on
+    a few values, the value can also land above the exact distance, sometimes
+    far above. Lower is better.
 
     Args:
         imputed: Imputed target values.
@@ -184,14 +190,17 @@ def energy_distance(
 
     ``D^2(P, Q) = 2 E||X - Y|| - E||X - X'|| - E||Y - Y'||`` with expectations
     under the weighted empirical measures. It is non-negative and zero iff the
-    distributions coincide, and the corresponding scoring rule is strictly
-    proper -- in expectation, a candidate concentrated on modal households
-    scores worse than one matching the full distribution, which is exactly the
-    anti-mode-collapse property the population-view harness needs. Columns are
-    standardized by the *holdout's* weighted moments so the value is comparable
-    across views with different variable scales. A sample above ``max_points``
-    is resampled, so the estimate then carries resampling noise and two
-    identical samples can score above zero. Lower is better.
+    distributions coincide. With a fixed scale, the corresponding scoring rule
+    is strictly proper: in expectation, a candidate concentrated on modal
+    households scores worse than one matching the full distribution, which is
+    the anti-mode-collapse property the population-view harness needs. Here
+    columns are scaled by the *holdout's* weighted moments, so the value is
+    comparable across views with different variable scales, and a column that
+    is constant in the holdout is left unscaled. On a holdout small enough to
+    miss a column's rare extreme values, the expected ordering can therefore
+    reverse. A sample above ``max_points`` is resampled, so the estimate then
+    carries resampling noise and two identical samples can score above zero.
+    Lower is better.
 
     Args:
         imputed: Candidate points, shape ``(m,)`` or ``(m, d)``.

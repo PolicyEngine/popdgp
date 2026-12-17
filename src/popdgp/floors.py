@@ -10,9 +10,12 @@ second as the holdout, and score it through the survey's own view.
 The floor is not a bound. It is one noisy reading of how a fresh sample of the
 same population, drawn like the survey and of the first part's size, would
 score, and an independent sample can score better. Read a candidate against
-the floor's spread across seeds, not against one value. A candidate with fewer
-rows than the first part, or with more unequal weights, carries more sampling
-noise than the floor measures.
+the floor's spread across seeds, not against one value. How much sampling
+noise a candidate carries depends on its rows, its weights and the metric, so
+the floor's spread is a guide to it, not a match. On the energy and PRDC
+blocks, a first part above ``max_points`` is resampled with replacement and
+keeps fewer distinct rows, so a candidate at or just under the cap can beat
+the floor with fewer rows.
 
 This is the ``scf_sample_reference`` pattern from the paper's harness, made
 generator-agnostic: it is a property of the surveys and their views, computed

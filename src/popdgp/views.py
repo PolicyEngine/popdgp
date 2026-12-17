@@ -12,8 +12,8 @@ surveys disagree with each other.
 
 Per view the scorecard carries three complementary axes:
 
-* :func:`popdgp.metrics.energy_distance` -- strictly proper joint score
-  (weight-sensitive block);
+* :func:`popdgp.metrics.energy_distance` -- sample version of a joint score
+  that is strictly proper for a fixed scale (weight-sensitive block);
 * :func:`popdgp.metrics.prdc` -- support/coverage geometry; coverage is
   invariant to any reweighting of a candidate no larger than the size cap
   (calibration-blind block) and is the anti-mode-collapse axis;
