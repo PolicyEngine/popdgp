@@ -57,30 +57,29 @@ still incurs.
 
 Microsimulation and survey-analysis workflows increasingly run on *synthetic*
 or *enhanced* microdata: a base survey augmented with imputed variables,
-reweighted to hit external totals, or replaced outright by a generated file.
-Whether such a file is a faithful stand-in for the population cannot be settled
-one margin at a time -- a mean here, a total there -- because a file can match
-every margin while getting the joint distribution, the tails, or the dependence
-structure wrong. Two properties that matter specifically for
-population files are routinely neglected. First, the file is weighted, so any
-honest comparison must be between *weighted* measures on both sides; an
-unweighted metric scores the wrong distribution. Second, the file is a draw from
-an estimated distribution, so the question is distributional fidelity, not
-point accuracy against a single reference.
+reweighted to hit external totals, or replaced by a generated file. Whether
+such a file is a faithful stand-in for the population cannot be settled one
+margin at a time, because a file can match every margin while getting the joint
+distribution, the tails, or the dependence structure wrong. Two properties that
+matter specifically for population files are routinely neglected. First, the
+file is weighted, so any honest comparison must be between *weighted* measures
+on both sides; an unweighted metric scores the wrong distribution. Second, the
+file is a draw from an estimated distribution, so the question is
+distributional fidelity, not point accuracy against a single reference.
 
 General-purpose generative-model metrics address the second property but assume
 unweighted samples and typically operate on a single reference set, and their
-sample-geometry variants are weakest exactly where economic variables carry
-their policy signal: deep in a heavy right tail. `popdgp` targets the gap. Every
+sample-geometry variants are weakest where economic variables carry their
+policy signal: deep in a heavy right tail. `popdgp` targets the gap. Every
 metric accepts survey weights (and reduces to the unweighted computation when
-weights are uniform, so the weighted/unweighted contrast is a single code path).
-The harness scores a candidate against *multiple* survey views without ever
+weights are uniform, so the weighted/unweighted contrast is a single code
+path). The harness scores a candidate against *multiple* survey views without
 requiring cross-survey consistency -- each view asks only that the candidate
-explain that survey in its own idiom -- which is what makes the tool usable when
-surveys disagree with one another. And a view that declares imputed columns
-carries an explicit tail-sensitive block on them, computed on the full weighted
-samples, because a comparison of whole distributions can pass a file whose tail
-is wrong.
+explain that survey in its own idiom -- which is what makes the tool usable
+when surveys disagree. And a view that declares imputed columns carries a
+tail-sensitive block on them, computed on the full weighted samples,
+because a comparison of whole distributions can pass a file whose tail is
+wrong.
 
 The design is non-self-referential: holdouts must never have been used
 upstream in fitting or calibration, so the harness is a test surface rather
@@ -94,20 +93,18 @@ The framing draws on several literatures. Survey statistics treats multiple
 data sources as observations of one population [@lohr2017combining], and the
 missing-data view of statistical matching treats two surveys as a single file
 with blocks of variables missing by design [@little2002statistical;
-@rassler2002statistical]. The scores come from strictly proper scoring of a
-distributional claim against a realized sample [@gneiting2007strictly;
-@szekely2013energy], classifier two-sample tests [@lopezpaz2017c2st], and the
-precision--recall--density--coverage geometry of generative-model evaluation
-[@naeem2020prdc].
+@rassler2002statistical]. The scores come from strictly proper scoring rules
+[@gneiting2007strictly; @szekely2013energy], classifier two-sample tests
+[@lopezpaz2017c2st], and the precision--recall--density--coverage geometry of
+generative-model evaluation [@naeem2020prdc].
 
 `popdgp` was extracted, behavior-preserving, from the evaluation harness of the
-PolicyEngine imputation study [@imputation_paper], where it scored candidate
-enhanced-survey populations. That study is the harness's first application: it
-scores Current Population Survey households carrying imputed wealth against
-held-out Survey of Consumer Finances households [@imputation_manuscript].
-Packaging the harness independently lets other projects reuse it without
-depending on that study, and gives the framework a citable reference
-implementation.
+PolicyEngine imputation study [@imputation_paper]. That study is the harness's
+first application: it scores Current Population Survey households carrying
+imputed wealth against held-out Survey of Consumer Finances households
+[@imputation_manuscript]. Packaging the harness independently lets other
+projects reuse it without depending on that study, and gives the framework a
+citable reference implementation.
 
 # Metrics
 
@@ -125,11 +122,12 @@ not subsampled.
   and $Y, Y'$ from $H_s$, is evaluated under the weighted empirical measures,
   with columns standardized by the holdout's weighted moments so scores are
   comparable across views on different scales. It is non-negative and zero if
-  and only if the distributions coincide, and it induces a strictly proper
-  scoring rule [@gneiting2007strictly]: in expectation, a candidate that hedges
-  toward modal households scores strictly worse than one matching the full
-  joint. This is the harness's primary weight-sensitive, joint-distribution
-  block.
+  and only if the distributions coincide, and for a fixed scale it induces a
+  strictly proper scoring rule [@gneiting2007strictly]: in expectation, a
+  candidate that hedges toward modal households scores strictly worse than one
+  matching the full joint. Because the scale is the holdout's own, that
+  ordering can reverse on a holdout small enough to miss a column's rare
+  extreme values. It is the harness's weight-sensitive joint block.
 - **Precision, recall, density, and coverage** [@naeem2020prdc]. Neighbourhood
   radii are $k$-th-nearest-neighbour distances (support geometry); the averages
   over points are weighted. Coverage is the anti-mode-collapse axis -- the
@@ -148,12 +146,12 @@ not subsampled.
   per-axis metrics. It responds to any difference in the joint distribution the
   classifier can learn, including broken dependence between variables whose
   marginals are each intact.
-- **Weighted Wasserstein-1 distance** [@ramdas2017wasserstein]. The
-  earth-mover distance between two one-dimensional weighted samples,
-  approximated by integrating the absolute difference of their weighted
-  quantile functions between the 0.05th and 99.95th percentiles by default. It
-  therefore usually falls below the exact distance, and by more as the tail
-  gets heavier. Per imputed target it is scaled by the holdout's weighted
+- **Weighted Wasserstein-1 distance** [@ramdas2017wasserstein]. The earth-mover
+  distance between two one-dimensional weighted samples, approximated by
+  integrating the absolute difference of their weighted quantile functions
+  between the 0.05th and 99.95th percentiles by default. It therefore usually
+  falls below the exact distance on continuous data, and can land above it on
+  discrete data. Per imputed target it is scaled by the holdout's weighted
   standard deviation to give a unit-free marginal-fit summary; the view's tail
   block reports it alongside weighted q90 and q99 ratios (candidate over
   holdout). The tail block was added during the first application, when a file
