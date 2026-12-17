@@ -50,74 +50,71 @@ distance [@ramdas2017wasserstein], and a reweighting-fragility diagnostic.
 produces a per-view scorecard. `popdgp.floors` computes sampling-noise floors
 by splitting a survey into two complementary parts (80/20 by default) and
 scoring the larger against the smaller, so each axis of the scorecard has an
-anchor: the score an independent draw from the same population still incurs.
+anchor: one reading of the score an independent draw from the same population
+still incurs.
 
 # Statement of need
 
 Microsimulation and survey-analysis workflows increasingly run on *synthetic*
 or *enhanced* microdata: a base survey augmented with imputed variables,
-reweighted to hit external totals, or replaced outright by a generated file.
-Whether such a file is a faithful stand-in for the population cannot be settled
-one margin at a time -- a mean here, a total there -- because a file can match
-every margin while getting the joint distribution, the tails, or the dependence
-structure wrong. Two properties that matter specifically for
-population files are routinely neglected. First, the file is weighted, so any
-honest comparison must be between *weighted* measures on both sides; an
-unweighted metric scores the wrong distribution. Second, the file is a draw from
-an estimated distribution, so the question is distributional fidelity, not
-point accuracy against a single reference.
+reweighted to hit external totals, or replaced by a generated file. Whether
+such a file is a faithful stand-in for the population cannot be settled one
+margin at a time, because a file can match every margin while getting the joint
+distribution, the tails, or the dependence structure wrong. Two properties that
+matter specifically for population files are routinely neglected. First, the
+file is weighted, so any honest comparison must be between *weighted* measures
+on both sides; an unweighted metric scores the wrong distribution. Second, the
+file is a draw from an estimated distribution, so the question is
+distributional fidelity, not point accuracy against a single reference.
 
 General-purpose generative-model metrics address the second property but assume
 unweighted samples and typically operate on a single reference set, and their
-sample-geometry variants are weakest exactly where economic variables carry
-their policy signal: deep in a heavy right tail. `popdgp` targets the gap. Every
+sample-geometry variants are weakest where economic variables carry their
+policy signal: deep in a heavy right tail. `popdgp` targets the gap. Every
 metric accepts survey weights (and reduces to the unweighted computation when
-weights are uniform, so the weighted/unweighted contrast is a single code path).
-The harness scores a candidate against *multiple* survey views without ever
+weights are uniform, so the weighted/unweighted contrast is a single code
+path). The harness scores a candidate against *multiple* survey views without
 requiring cross-survey consistency -- each view asks only that the candidate
-explain that survey in its own idiom -- which is what makes the tool usable when
-surveys disagree with one another. And a view that declares imputed columns
-carries an explicit tail-sensitive block on them, computed on the full weighted
-samples, because a comparison of whole distributions can pass a file whose tail
-is wrong.
+explain that survey in its own idiom -- which is what makes the tool usable
+when surveys disagree. And a view that declares imputed columns carries a
+tail-sensitive block on them, computed on the full weighted samples,
+because a comparison of whole distributions can pass a file whose tail is
+wrong.
 
-The design is deliberately non-self-referential: holdouts must never have been
-used upstream in fitting or calibration, so the harness is a genuine test
-surface rather than a re-scoring of training data. Because the scorer is
-separated from any generator, competing methods can be compared on the same
-axes, and the sampling-noise floors make the scores interpretable: the gap
-between a candidate and the floor is the part of its score that is not
-irreducible sampling noise.
+The design is non-self-referential: holdouts must never have been used
+upstream in fitting or calibration, so the harness is a test surface rather
+than a re-scoring of training data. Because the scorer is separated from any
+generator, competing methods can be compared on the same axes, and the
+sampling-noise floors give each score a reference. A floor is not a bound: it
+is one noisy reading of how a fresh sample of the same population would score,
+so a candidate is read against the floor's spread across seeds.
 
 The framing draws on several literatures. Survey statistics treats multiple
 data sources as observations of one population [@lohr2017combining], and the
 missing-data view of statistical matching treats two surveys as a single file
 with blocks of variables missing by design [@little2002statistical;
-@rassler2002statistical]. The scores come from strictly proper scoring of a
-distributional claim against a realized sample [@gneiting2007strictly;
-@szekely2013energy], classifier two-sample tests [@lopezpaz2017c2st], and the
-precision--recall--density--coverage geometry of generative-model evaluation
-[@naeem2020prdc].
+@rassler2002statistical]. The scores come from strictly proper scoring rules
+[@gneiting2007strictly; @szekely2013energy], classifier two-sample tests
+[@lopezpaz2017c2st], and the precision--recall--density--coverage geometry of
+generative-model evaluation [@naeem2020prdc].
 
 `popdgp` was extracted, behavior-preserving, from the evaluation harness of the
-PolicyEngine imputation study [@imputation_paper], where it scored candidate
-enhanced-survey populations. That study is the harness's first application: it
-scores Current Population Survey households carrying imputed wealth against
-held-out Survey of Consumer Finances households [@imputation_manuscript].
-Packaging the harness independently lets other projects reuse it without
-depending on that study, and gives the framework a citable reference
-implementation.
+PolicyEngine imputation study [@imputation_paper]. That study is the harness's
+first application: it scores Current Population Survey households carrying
+imputed wealth against held-out Survey of Consumer Finances households
+[@imputation_manuscript]. Packaging the harness independently lets other
+projects reuse it without depending on that study, and gives the framework a
+citable reference implementation.
 
 # Metrics
 
-Each metric is a weighted estimator; the descriptions below state what the
-weighted quantity is and why it belongs on the scorecard. The first four make
-up a view's scorecard, the fourth when the view declares imputed targets,
-and each is aimed at a failure the others can miss. The
-two pairwise metrics -- energy distance and the precision/recall family -- are
-costly on large samples, so a sample above a size cap (2,048 points by default)
-is first reduced to the cap by a resample drawn in proportion to weight. The
-classifier and the tail block use every row.
+Each metric is a weighted estimator. The first four make up a view's
+scorecard, the fourth when the view declares imputed targets, and each is aimed
+at a failure the others can miss. The two pairwise metrics -- energy distance
+and the precision/recall family -- are costly on large samples, so a sample
+above a size cap (2,048 points by default) is first reduced to the cap by a
+resample drawn in proportion to weight. The classifier and the tail block are
+not subsampled.
 
 - **Weighted energy distance** [@szekely2013energy]. The squared energy
   distance $D^2 = 2\,\mathbb{E}\lVert X - Y\rVert - \mathbb{E}\lVert X -
@@ -125,11 +122,12 @@ classifier and the tail block use every row.
   and $Y, Y'$ from $H_s$, is evaluated under the weighted empirical measures,
   with columns standardized by the holdout's weighted moments so scores are
   comparable across views on different scales. It is non-negative and zero if
-  and only if the distributions coincide, and it induces a strictly proper
-  scoring rule [@gneiting2007strictly]: in expectation, a candidate that hedges
-  toward modal households scores strictly worse than one matching the full
-  joint. This is the harness's primary weight-sensitive, joint-distribution
-  block.
+  and only if the distributions coincide, and for a fixed scale it induces a
+  strictly proper scoring rule [@gneiting2007strictly]: in expectation, a
+  candidate that hedges toward modal households scores strictly worse than one
+  matching the full joint. Because the scale is the holdout's own, that
+  ordering can reverse on a holdout small enough to miss a column's rare
+  extreme values. It is the harness's weight-sensitive joint block.
 - **Precision, recall, density, and coverage** [@naeem2020prdc]. Neighbourhood
   radii are $k$-th-nearest-neighbour distances (support geometry); the averages
   over points are weighted. Coverage is the anti-mode-collapse axis -- the
@@ -137,9 +135,9 @@ classifier and the tail block use every row.
   radius. For a candidate no larger than the size cap, it depends on the
   candidate only through which records exist and not how they are weighted, so
   no reweighting of the candidate changes it: there it is the calibration-blind
-  block, a diagnostic of support that a reweighting cannot game. A larger
-  candidate is first resampled in proportion to its weights, so a reweighting
-  changes which records reach the resample and can change coverage.
+  block. A larger candidate is first resampled in proportion to its weights, so
+  a reweighting can change which records reach the resample, and with them
+  coverage.
 - **Weighted classifier two-sample AUC** [@lopezpaz2017c2st]. A gradient-boosted
   classifier is trained to tell holdout rows from candidate rows, with sample
   weights normalized so each side carries equal total mass, and the
@@ -148,16 +146,18 @@ classifier and the tail block use every row.
   per-axis metrics. It responds to any difference in the joint distribution the
   classifier can learn, including broken dependence between variables whose
   marginals are each intact.
-- **Weighted Wasserstein-1 distance** [@ramdas2017wasserstein]. The
-  earth-mover distance between two one-dimensional weighted samples, obtained by
-  integrating the absolute difference of their weighted quantile functions. Per
-  imputed target it is scaled by the holdout's weighted standard deviation to
-  give a unit-free marginal-fit summary; the view's tail block reports it
-  alongside weighted q90 and q99 ratios (candidate over holdout). The tail
-  block was added during the first application, when a file whose imputed 99th
-  percentile of net worth was about twice the holdout's tied the same model's
-  weighted fit on the other three blocks. One of those three, the classifier,
-  uses every row, so the size cap is not the whole explanation
+- **Weighted Wasserstein-1 distance** [@ramdas2017wasserstein]. The earth-mover
+  distance between two one-dimensional weighted samples, approximated by
+  integrating the absolute difference of their weighted quantile functions
+  between the 0.05th and 99.95th percentiles by default. It therefore usually
+  falls below the exact distance on continuous data, and can land above it on
+  discrete data. Per imputed target it is scaled by the holdout's weighted
+  standard deviation to give a unit-free marginal-fit summary; the view's tail
+  block reports it alongside weighted q90 and q99 ratios (candidate over
+  holdout). The tail block was added during the first application, when a file
+  whose imputed 99th percentile of net worth was about twice the holdout's tied
+  the same model's weighted fit on the other three blocks. One of those three,
+  the classifier, uses every row, so the size cap is not the whole explanation
   [@imputation_manuscript].
 - **Reweighting fragility.** A stress diagnostic, independent of any view: the
   worst-case single-record share of a population aggregate over the family of
@@ -176,7 +176,7 @@ matching holdouts, and returns long-format rows `{view, metric, value}`.
 `sample_reference_scorecard` returns the same schema for the floors, so floor
 rows and candidate rows concatenate directly. The metric functions in
 `popdgp.metrics` can also be called directly. The package depends only on
-NumPy, pandas, scikit-learn, and SciPy, supports Python 3.11 through 3.13, and
+NumPy, pandas, scikit-learn, and SciPy, supports Python 3.11 and later, and
 is installed from PyPI with `pip install popdgp`.
 
 A parity test suite asserts that every extracted function reproduces the
@@ -187,12 +187,10 @@ it runs when the `imputation-paper` source is available and skips otherwise.
 
 The current release emulates a survey's design by *weighting*: a view compares
 weighted measures on both sides but does not reproduce a survey's record-level
-selection mechanism. Modeling that selection is future work and is noted as such
-in the harness documentation. The metrics are sample-based estimators, so the
-subsampled joint metrics carry Monte Carlo noise above their size cap (the
-sampling-noise floors quantify this). The first application did not vary the
-cap, so how much it contributed to the joint blocks missing the tail error is
-not measured.
+selection mechanism. Modeling that selection is future work. The metrics are
+sample-based estimators, so the subsampled joint metrics carry Monte Carlo
+noise above their size cap. The first application did not vary the cap, so how
+much it contributed to the joint blocks missing the tail error is not measured.
 
 The harness accepts any number of views, but the first application used one,
 from one pair of surveys [@imputation_manuscript]. Scoring a single candidate
@@ -220,7 +218,8 @@ Generative AI tools were used for the code, the documentation, and this paper.
 Anthropic's Claude Fable 5 assisted with writing, extracting, and packaging the
 harness, and with the first draft of this paper. Claude Opus 5.5 assisted with
 a change to the test matrix. Claude Fable 5.2 assisted with drafting the
-paper's passages on the framework's ancestry, its metrics, and its limitations.
+paper's passages on the framework's ancestry, its metrics, its floors, and its
+limitations.
 The author reviewed, edited, and validated all AI-assisted output, and made all
 design and modeling decisions. The author is responsible for the correctness of
 the submitted materials.
